@@ -1,4 +1,6 @@
 import streamlit as st
+from uuid import uuid4
+
 from llm import get_llm_response
 
 
@@ -10,6 +12,8 @@ st.title("Ollama Chatbot")
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
+if "session_id" not in st.session_state:
+    st.session_state.session_id = str(uuid4())
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
@@ -18,7 +22,11 @@ for message in st.session_state.messages:
 user_input = st.chat_input("Ask something...")
 
 if user_input:
-    user_message = {"role": "user", "content": user_input}
+    user_message = {
+        "role": "user",
+        "content": user_input,
+        "session_id": st.session_state.session_id,
+    }
     st.session_state.messages.append(user_message)
 
     with st.chat_message("user"):
@@ -32,5 +40,9 @@ if user_input:
         st.markdown(assistant_text)
 
     st.session_state.messages.append(
-        {"role": "assistant", "content": assistant_text}
+        {
+            "role": "assistant",
+            "content": assistant_text,
+            "session_id": st.session_state.session_id,
+        }
     )
