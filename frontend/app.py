@@ -6,7 +6,7 @@ from llm import get_llm_response
 
 MAX_CONTEXT_MESSAGES = 10
 PROVIDER_MODELS = {
-    "ollama": ["gpt-oss:120b", "gemma 4"],
+    "ollama": ["gpt-oss:120b"],
     "groq": ["llama-3.3-70b-versatile", "openai/gpt-oss-20b"],
 }
 PROVIDER_LABELS = {
