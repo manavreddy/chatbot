@@ -3,34 +3,40 @@ from datetime import datetime, timezone
 from time import perf_counter
 
 import requests
-from ollama import Client
 from dotenv import load_dotenv
+
+from sdk.providers import BaseProvider, GroqProvider, OllamaProvider
+
 load_dotenv()
 
 
 DEFAULT_MODEL = "gpt-oss:120b"
+DEFAULT_PROVIDER = "ollama"
 DEFAULT_INGESTION_URL = "http://127.0.0.1:8000/logs"
 
 
 class LLMClient:
-    def __init__(self, model: str = DEFAULT_MODEL) -> None:
+    def __init__(
+        self, model: str = DEFAULT_MODEL, provider: str = DEFAULT_PROVIDER
+    ) -> None:
+        self.provider_name = provider.lower()
         self.model = model
-        self.client = Client(
-            host="https://ollama.com",
-            headers={"Authorization": f"Bearer {self._get_api_key()}"},
+        self.provider = self._create_provider(self.provider_name)
+
+    def _create_provider(self, provider: str) -> BaseProvider:
+        if provider == "ollama":
+            return OllamaProvider()
+        if provider == "groq":
+            return GroqProvider()
+
+        raise ValueError(
+            f"Unsupported LLM provider '{provider}'. Supported providers: ollama, groq."
         )
-
-    def _get_api_key(self) -> str:
-        api_key = os.getenv("OLLAMA_API_KEY")
-        if api_key:
-            return api_key
-
-        raise RuntimeError("Missing OLLAMA_API_KEY in the environment.")
 
     def _get_ingestion_url(self) -> str:
         return os.getenv("INGESTION_URL", DEFAULT_INGESTION_URL)
 
-    def _build_preview(self, value: str | None, limit: int = 200) -> str:
+    def _build_preview(self, value: str | None, limit: int = 100) -> str:
         if not value:
             return ""
         return value[:limit]
@@ -132,7 +138,7 @@ class LLMClient:
         )
 
         return {
-            "provider": "ollama",
+            "provider": self.provider_name,
             "model": self.model,
             "session_id": self._get_session_id(messages),
             "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -163,9 +169,9 @@ class LLMClient:
         start_time = perf_counter()
 
         try:
-            response = self.client.chat(
-                model=self.model,
+            response = self.provider.chat(
                 messages=self._prepare_model_messages(messages),
+                model=self.model,
             )
         except Exception as exc:
             latency_ms = (perf_counter() - start_time) * 1000
@@ -177,7 +183,9 @@ class LLMClient:
                     error=exc,
                 )
             )
-            raise RuntimeError(f"Ollama API request failed: {exc}") from exc
+            raise RuntimeError(
+                f"{self.provider_name} API request failed: {exc}"
+            ) from exc
 
         latency_ms = (perf_counter() - start_time) * 1000
         self._send_log(
@@ -190,4 +198,3 @@ class LLMClient:
         )
 
         return self._get_message_content(response)
-

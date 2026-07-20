@@ -13,15 +13,16 @@ from sdk import LLMClient
 SYSTEM_PROMPT = (
     "You are a helpful AI assistant. Give accurate, concise, and helpful responses."
 )
-client = LLMClient()
 
-def get_llm_response(messages: list[dict], model: str | None = None) -> str:
+
+def get_llm_response(
+    messages: list[dict],
+    provider: str = "ollama",
+    model: str = "gpt-oss:120b",
+) -> str:
     final_messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         *messages,
     ]
 
-    if model is not None and model != client.model:
-        return LLMClient(model=model).chat(final_messages)
-
-    return client.chat(final_messages)
+    return LLMClient(provider=provider, model=model).chat(final_messages)

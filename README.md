@@ -1,6 +1,6 @@
 # OChatBot
 
-OChatBot is a small end-to-end chatbot system built for a take-home assignment. It provides a Streamlit chat UI backed by an Ollama-hosted model, captures inference metrics in an SDK layer, and persists both operational logs and chat messages in PostgreSQL through a FastAPI ingestion service.
+OChatBot is a small end-to-end chatbot system built for a take-home assignment. It provides a Streamlit chat UI backed by an Ollama-hosted model by default, captures inference metrics in an SDK layer, and persists both operational logs and chat messages in PostgreSQL through a FastAPI ingestion service.
 
 The project is intentionally split into clear layers so that model interaction, inference metadata ingestion, and persistence remain separate concerns. The current implementation focuses on a single-session chat flow with inference logging and structured storage.
 
@@ -8,7 +8,7 @@ The project is intentionally split into clear layers so that model interaction, 
 
 - Streamlit chatbot UI with multi-turn chat history
 - UUID-based `session_id` generated once per Streamlit session
-- Ollama model integration through an SDK abstraction
+- Ollama and Groq model integration through an SDK abstraction
 - Automatic inference metrics collection in the SDK
 - FastAPI ingestion endpoint for validated log intake
 - PostgreSQL persistence for inference logs and chat messages
@@ -23,17 +23,18 @@ The project is intentionally split into clear layers so that model interaction, 
 - SQLAlchemy
 - PostgreSQL
 - Ollama Python client
+- Groq Python SDK
 
 ## Project Structure
 
 - `frontend/`: Streamlit UI and frontend-facing LLM wrapper
-- `sdk/`: Ollama client abstraction and inference instrumentation
+- `sdk/`: LLM provider abstraction and inference instrumentation
 - `ingestion/`: FastAPI service for receiving validated inference logs
 - `database/`: SQLAlchemy connection layer, ORM models, and database initialization
 
 ## Architecture Overview
 
-The Streamlit frontend maintains the in-memory chat state and a per-session UUID. On each user message, the frontend sends the recent conversation window to the SDK, which calls the Ollama model and constructs an inference log containing inference metadata and lightweight request/response previews.
+The Streamlit frontend maintains the in-memory chat state and a per-session UUID. On each user message, the frontend sends the recent conversation window to the SDK, which calls the selected LLM provider and constructs an inference log containing inference metadata and lightweight request/response previews.
 
 That log is posted to the FastAPI ingestion service. The ingestion layer validates the payload with Pydantic, then persists one row in `inference_logs` and two rows in `chat_messages` within the same database transaction.
 
@@ -52,7 +53,7 @@ That log is posted to the FastAPI ingestion service. The ingestion layer validat
           v
 +------------------+
 | sdk/LLMClient    |
-| Ollama call      |
+| provider call    |
 | inference metrics|
 
 +----+--------+----+
@@ -122,6 +123,15 @@ Create a `.env` file in the project root:
 ```env
 DATABASE_URL="postgresql://postgres:password@localhost:5432/ollive"
 OLLAMA_API_KEY="your_ollama_api_key"
+GROQ_API_KEY="your_groq_api_key"
+```
+
+Ollama remains the default provider. Groq can be selected programmatically with:
+
+```python
+from sdk import LLMClient
+
+client = LLMClient(provider="groq", model="llama-3.3-70b-versatile")
 ```
 
 4. Create the PostgreSQL database
@@ -173,7 +183,6 @@ streamlit run frontend/app.py
 
 - Conversation IDs and support for multiple concurrent chats per session
 - Streaming response support and streaming-aware inference metrics
-- Support for multiple LLM providers behind the SDK abstraction
 - Database migrations with Alembic
 - Search and filtering over stored messages and logs
 - Docker / Docker Compose for local setup

@@ -4,8 +4,8 @@ from pydantic import BaseModel, Field
 
 
 class InferenceLog(BaseModel):
-    provider: str
-    model: str
+    provider: str = Field(min_length=1)
+    model: str = Field(min_length=1)
     session_id: str
     timestamp: datetime
     latency_ms: float

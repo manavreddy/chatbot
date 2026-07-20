@@ -26,6 +26,8 @@ def receive_log(log: InferenceLog) -> dict[str, str]:
         if log.user_message is not None:
             db.add(
                 ChatMessage(
+                    provider=log.provider,
+                    model=log.model,
                     session_id=log.session_id,
                     role="user",
                     message=log.user_message,
@@ -36,6 +38,8 @@ def receive_log(log: InferenceLog) -> dict[str, str]:
         if log.assistant_message is not None:
             db.add(
                 ChatMessage(
+                    provider=log.provider,
+                    model=log.model,
                     session_id=log.session_id,
                     role="assistant",
                     message=log.assistant_message,
